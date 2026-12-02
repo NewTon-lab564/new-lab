@@ -620,6 +620,31 @@ details.schematic{margin:11px 0;color:#574582;font-size:13px}details.schematic s
 .world-post[data-wire-snap]{outline:3px solid #ffe89b;outline-offset:2px;background:#684bb0}
 
 </style>
+<style>
+.mobile-lite .arrival{display:none}
+.mobile-lite .mobile-lab .hall-pane{
+  position:static;width:100%;padding:14px;margin:0 0 12px;
+  border-radius:16px;background:#403871;box-shadow:none;backdrop-filter:none
+}
+.mobile-lite .hall-newton::after{display:none}
+.mobile-lite .hall-messages{height:clamp(95px,20vh,160px)}
+.mobile-lite .hall-messages .bubble{font-size:14px}
+.mobile-lite .hall-suggestions{flex-wrap:wrap;gap:6px}
+.mobile-lite .hall-suggestions button{max-width:none;padding:5px 9px;font-size:12px;min-height:40px}
+.mobile-lite .hall-chat-form input[name=q],.mobile-lite .hall-chat-form button,
+.mobile-lite .chat-form input[name=q]{min-height:44px;font-size:16px}
+.mobile-lite .hall-mode{min-height:44px}
+</style>
+<script>
+window.bridgeArrivalStarted=performance.now();
+const mobileLite=(
+  navigator.userAgentData?.mobile===true ||
+  /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1) ||
+  matchMedia('(max-width: 830px) and (pointer: coarse)').matches
+);
+if(mobileLite)document.documentElement.classList.add('mobile-lite');
+</script>
 </head>
 <body>
 <div class="arrival" id="arrival">
@@ -629,7 +654,6 @@ details.schematic{margin:11px 0;color:#574582;font-size:13px}details.schematic s
     <p class="arrival-caption">惠斯登电桥虚拟实验</p>
   </div>
 </div>
-<script>window.bridgeArrivalStarted=performance.now()</script>
 <noscript><style>#arrival{display:none}</style><p>请启用 JavaScript 以进入虚拟实验室。</p></noscript>
 <header class="top"><div><button class="brand" data-go="home"><span class="logo" id="mark"></span><span>智能梦工坊<small>SMART DREAM LAB</small></span></button><button class="mode" data-act="role" id="mode"></button></div></header>
 <main id="main"></main>
@@ -690,7 +714,7 @@ details.schematic{margin:11px 0;color:#574582;font-size:13px}details.schematic s
 })();
 
 </script>
-<script>
+<script type="text/plain" id="bridge3d-source">
 // The observatory is built from meshes and rendered locally with WebGL.
 (() => {
   'use strict';
@@ -4226,6 +4250,17 @@ details.schematic{margin:11px 0;color:#574582;font-size:13px}details.schematic s
 
 </script>
 <script>
+{
+  // Keep the page self-contained. Only desktop activates the embedded renderer.
+  const source=document.getElementById('bridge3d-source');
+  if(!mobileLite){
+    const script=document.createElement('script');
+    script.textContent=source.textContent;
+    source.replaceWith(script);
+  }else source.remove();
+}
+</script>
+<script>
 (() => {
   'use strict';
 
@@ -4543,7 +4578,7 @@ function newRun(previous){
 }
 const run=()=>state.runs[uid()+'|'+active]??=newRun();
 const touch=matchMedia('(pointer: coarse)').matches;
-let lightBench=touch;
+let lightBench=mobileLite||touch;
 const pathLabel=code=>code.startsWith(independent)?'独立测量':'入门演示';
 const room=(code=state.focus)=>state.rooms.find(r=>r.code===code);
 const keep=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
@@ -4921,7 +4956,7 @@ function instrumentControls(mode,x,compact=false){
    'world-control world-jack '+lead)).join('');
  return terminals+jacks+
    (compact?'':'<div class="hand-note" data-hand-note aria-live="polite">先拿起一个导线插头</div>')+
-   '<output class="wire-instruction" data-wire-instruction aria-live="polite">'+(selectedLead?'点选或拖到桥板端子，观察手将插头推入':'从检流计 G+ 或 G− 接出导线')+'</output>';
+   '<output class="wire-instruction" data-wire-instruction aria-live="polite">'+(selectedLead?(mobileLite?'点选桥板端子':'点选或拖到桥板端子，观察手将插头推入'):'从检流计 G+ 或 G− 接出导线')+'</output>';
 }
 function leadPositions(x){
  return x.leads??(x.wiring==='bc'?['B','C']:x.wiring==='ab'?['A','B']:[]);
@@ -5154,6 +5189,10 @@ function home(){
   const x=state.runs[uid()+'|free']||blank();
   if(!student())return heading('教师工作台','管理实验任务，查看学生的进度与卡点。')+
     '<div class="homegrid"><section class="hero"><img src="'+images.space+'" alt=""><div>'+tag('教师端 · 本地演示')+'<h2>课堂实验<br>管理工作台</h2><p>从发布任务到回看学情</p>'+go('进入教室 '+icon('arrow',16),'class')+'</div></section><div class="cluster">'+card('<h2>课堂概览</h2><p>'+state.rooms.length+' 个教室</p><div class="buttons space">'+go('查看学情','stats','secondary')+action('进入学生端','role','quiet')+'</div>')+'</div></div>';
+  if(mobileLite)return '<div class="narrow mobile-lab">'+
+    heading('惠斯登电桥实验','预习原理、练习接线与调平衡，也可以直接向牛顿同学提问。')+
+    hallTools()+card('<h2>独立测量与实验记录</h2><div class="buttons space">'+
+      launch('独立测量',independent,'secondary')+go('查看实验记录','analysis','secondary')+'</div>')+'</div>';
   const verb=x.done?'查看实验结果':percent(x)?'继续实验':'开始实验';
   const zone=(id,key)=>button(icon(hallZones[key].icon,14)+'<span>'+hallZones[key].title+'</span>',
     'data-marker="'+id+'" data-zone="'+key+'" hidden','zone-bubble zone-'+id);
@@ -5182,6 +5221,9 @@ function home(){
 
 }
 function welcomePage(){
+  if(mobileLite)return '<div class="narrow">'+go('‹ 返回首页','home','back')+
+    heading('迎宾区','欢迎来到智能梦工坊。')+
+    card('<div class="buttons">'+go('认识实验器材','equipment','primary')+action('和牛顿同学对话','chat','secondary')+'</div>')+'</div>';
   const overlay='<div class="welcome-scene-title"><span>智能梦工坊</span><h1>迎宾区</h1></div>'+welcomeBoard()+
     '<div class="mascot-speech" data-mascot-speech role="status" hidden></div>'+
     button('','data-mascot-hit data-act="meetNewton" aria-label="点击牛顿同学" hidden','mascot-hit')+
@@ -5190,15 +5232,15 @@ function welcomePage(){
 }
 function equipment(){
   const demo={wiring:'bc',r:75};
-  return '<div class="equipment-page">'+go('‹ 返回大厅','home','back')+heading('实验操纵区','环绕查看 3D 惠斯登电桥、检流计、电阻箱和直流电源。')+
-    card(stage('equipment',demo)+bridgeArmKey()+inspectionPanel()+ '<div class="buttons space">'+launch('开始或继续实验')+go('查看实验原理','prep','secondary')+'</div>','equipment-view')+
+  return '<div class="equipment-page">'+go('‹ 返回大厅','home','back')+heading('实验操纵区',mobileLite?'查看电桥接线图，了解各个器材的作用。':'环绕查看 3D 惠斯登电桥、检流计、电阻箱和直流电源。')+
+    card((mobileLite?'':stage('equipment',demo))+bridgeArmKey()+inspectionPanel()+ '<div class="buttons space">'+launch('开始或继续实验')+go('查看实验原理','prep','secondary')+'</div>','equipment-view')+
     card('<h2>核对接线</h2><div class="wiring-legend"><p><i class="swatch supply-wire"></i>电源正极接 A，负极接 D</p><p><i class="swatch meter-wire"></i>检流计 G 正端接 B，负端接 C</p><p><i class="swatch resistor-wire"></i>电阻箱 Rₛ 连接 C、D</p><p>比例臂 R₁ 接 A、B，R₂ 接 B、D，待测电阻 Rₓ 接 A、C</p></div>'+circuit(demo)+
       '<p class="subtle">原理参照<a href="https://phys.libretexts.org/Bookshelves/Electricity_and_Magnetism/Electricity_and_Magnetism_(Tatum)/04:_Batteries_Resistors_and_Ohm%27s_Law/4.11%3A___Wheatstone_Bridge" target="_blank" rel="noopener"> Physics LibreTexts 的惠斯登电桥章节</a>，接点字母以本站示意图为准。</p>')+'</div>';
 }
 function inspectionPanel(){
  return '<div class="instrument-inspection" data-inspection><div class="inspection-options" role="group" aria-label="选择观察仪器">'+
    (Object.entries(instruments).map(([key,{label}])=>button(label,'data-inspect="'+key+'" aria-pressed="false"','quiet')).join(''))+
-   '</div><p data-inspection-note>点击仪器查看近景和它在电桥中的作用。</p></div>';
+   '</div><p data-inspection-note>'+ (mobileLite?'点选器材，查看它在电桥中的作用。':'点击仪器查看近景和它在电桥中的作用。') +'</p></div>';
 }
 function inspectInstrument(key){
  const info=instruments[key];
@@ -5400,7 +5442,7 @@ function experiment(){
  if(x.done&&x.step===4)return '<div class="narrow">'+back+result(x)+'</div>';
  let body='';
  if(x.step===0){
-   body='<h2>接上检流计</h2><p>先认清 R₁、R₂、Rₓ、Rₛ 四条桥臂。沿金色导线找到右下臂 Rₛ 对应的电阻箱。先点击 G+ 或 G− 拿起插头，再点桥板端子。3D 实验台也可以直接拖动插头。</p>'+(lightBench?'<div class="light-wire-scene">'+circuit(x)+'</div>'+lightWiring(x):stage('bench',x,'','wire'))+bridgeArmKey()+'<details class="schematic"><summary>展开接线图查看 A、B、C、D</summary>'+circuit(x)+'</details>'+'<div class="buttons">'+action('检查接线','check')+'</div>';
+   body='<h2>接上检流计</h2><p>先认清 R₁、R₂、Rₓ、Rₛ 四条桥臂。沿金色导线找到右下臂 Rₛ 对应的电阻箱。先点击 G+ 或 G− 拿起插头，再点桥板端子。'+(mobileLite?'':'3D 实验台也可以直接拖动插头。')+'</p>'+(lightBench?'<div class="light-wire-scene">'+circuit(x)+'</div>'+lightWiring(x):stage('bench',x,'','wire'))+bridgeArmKey()+'<details class="schematic"><summary>展开接线图查看 A、B、C、D</summary>'+circuit(x)+'</details>'+'<div class="buttons">'+action('检查接线','check')+'</div>';
    if(x.connected)body+='<div class="space">'+button('去调平衡 '+icon('arrow',15),'data-step="1"')+'</div>';
  }
  if(x.step===1){
@@ -5432,7 +5474,7 @@ function experiment(){
    body='<h2>原理自测</h2><p>'+question+'</p><form data-form="quiz" class="space" autocomplete="off">'+choices+
     '<button type="submit" class="primary full space">提交实验</button>'+review+'</form>';
  }
- return '<div class="narrow labspace">'+back+heading('惠斯登电桥实验',label+(lightBench?' · 轻量实验台':' · 3D 实验台'))+progress(percent(x))+'<div class="steps" aria-label="实验步骤">'+steps+'</div>'+(x.step<2?'<div class="bench-mode">'+action(lightBench?'切换到 3D 实验台':'切换到轻量实验台','toggleLight','secondary')+'</div>':'')+liveConsole(x)+card(body+(x.step<2&&!lightBench?inspectionPanel():'')+(note?feedback(note,tone):''))+'</div>';
+ return '<div class="narrow labspace">'+back+heading('惠斯登电桥实验',label+(lightBench?' · 轻量实验台':' · 3D 实验台'))+progress(percent(x))+'<div class="steps" aria-label="实验步骤">'+steps+'</div>'+(x.step<2&&!mobileLite?'<div class="bench-mode">'+action(lightBench?'切换到 3D 实验台':'切换到轻量实验台','toggleLight','secondary')+'</div>':'')+liveConsole(x)+card(body+(x.step<2&&!lightBench?inspectionPanel():'')+(note?feedback(note,tone):''))+'</div>';
 }
 function me(){
  return '<div class="narrow">'+heading('我的','当前身份 · '+(student()?'学生端':'教师端'))+
@@ -5480,12 +5522,12 @@ function render(focus=false){
  syncStudyClock();
  const root=by('main'), chosen=['prep','bench','analysis','equipment','fault','checkup'].includes(page)?'lab':page;
  root.dataset.page=page;
- document.body.classList.toggle('dream-home',student()&&page==='home');
+ document.body.classList.toggle('dream-home',!mobileLite&&student()&&page==='home');
  by('mark').innerHTML=icon('atom',24);
  by('mode').innerHTML=(student()?'学生端':'教师端')+icon('switch',15);
  by('mode').setAttribute('aria-label','当前'+(student()?'学生端，切换到教师端':'教师端，切换到学生端'));
  by('nav').innerHTML=navs[state.role].map(([id,label,i])=>button('<span>'+icon(i,19)+'</span>'+label,'data-go="'+id+'" '+(chosen===id?'aria-current="page"':''),'')).join('');
- by('chatlink').hidden=!(student()&&['bench','prep','analysis'].includes(page));
+ by('chatlink').hidden=!(student()&&(mobileLite?page!=='home':['bench','prep','analysis'].includes(page)));
  const views={home,lab:catalog,prep,bench:experiment,class:classPage,stats,me,study:profilePage,studyTeacher:teacherStudyPage,analysis:analysisPage,equipment,welcome:welcomePage,fault:()=>assessment('fault'),checkup:()=>assessment('checkup')};
  try{
    root.innerHTML=views[page]();
@@ -5506,7 +5548,7 @@ function render(focus=false){
 let portalPending=false;
 function throughPortal(next,from='entry'){
  if(portalPending)return;
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){next();return;}
+ if(mobileLite||matchMedia('(prefers-reduced-motion: reduce)').matches){next();return;}
  portalPending=true;
  const light=document.createElement('div');
  light.className='portal-transition';
@@ -5574,6 +5616,7 @@ function selectLead(lead){
  for(const post of root.querySelectorAll('.world-post'))post.classList.add('wire-target');
  const instruction=root.querySelector('[data-wire-instruction]');
  if(instruction)instruction.textContent='已拿起 '+(lead==='positive'?'G+':'G−')+' 导线，选择桥板端子';
+ if(mobileLite)return;
  if(lightBench){
    for(const wire of root.querySelectorAll('[data-circuit-lead]'))wire.removeAttribute('visibility');
    compactHands(lead,null);
@@ -5607,6 +5650,7 @@ function requestLead(lead,terminal){
    area.removeAttribute('data-wire-pending');
    attachLead(lead,terminal);
  };
+ if(mobileLite){commit();return;}
  area.setAttribute('data-wire-pending','');
  const started=lightBench?compactHands(lead,terminal,commit):window.BridgeLab3D?.placeWire(lead,terminal);
  if(!started)commit();
@@ -5649,7 +5693,7 @@ const tourStops=[
 ];
 
 function showTourChoice(replay=false){
- if(!arrivalReady||!student()||page!=='home'||(!replay&&(state.guided[uid()]||by('dialog').open)))return;
+ if(mobileLite||!arrivalReady||!student()||page!=='home'||(!replay&&(state.guided[uid()]||by('dialog').open)))return;
  modal('新手导览','<div class="choice-cloud" aria-hidden="true"><i></i><i></i><i></i><span>✦</span></div>'+
     '<div class="tour-choice"><p>你需要牛顿同学向你介绍智能梦工坊吗？</p></div>'+
     '<div class="tour-choice-actions">'+action('我是小萌新，需要','takeTour','primary full')+action('我是老朋友，不需要','skipTour','secondary full')+'</div>');
@@ -5862,7 +5906,7 @@ document.addEventListener('click',e=>{
   case 'exportStudy':if(student())exportStudy();break;
   case 'retryPage':render(true);break;
   case 'saveOffline':saveOffline(b);break;
-  case 'toggleLight':lightBench=!lightBench;render();break;
+  case 'toggleLight':if(!mobileLite){lightBench=!lightBench;render();}break;
   case 'nextMeasurement':
     if(active==='free'||active===independent){startNewMeasurement(active);navigate('bench');}
     break;
@@ -5992,6 +6036,12 @@ document.addEventListener('submit',e=>{
 });
 function startLab(){
  const arrival=by('arrival'), root=by('main');
+ if(mobileLite){
+   arrival.hidden=true;
+   arrivalReady=true;
+   render();
+   return;
+ }
  const background=[document.querySelector('header'),root,by('nav')];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const started=window.bridgeArrivalStarted;
@@ -6059,8 +6109,19 @@ initStudyDatabase().then(startLab,startLab);</script>
     refreshBadges();
   }
 
+  const accessCodeKey='chat_access_code';
+
   function promptForAccess(){
-    return config.codeRequired ? (window.prompt('请输入课堂访问码：')||'').trim() : '';
+    if(!config.codeRequired)return '';
+    try{
+      const saved=localStorage.getItem(accessCodeKey);
+      if(saved)return saved;
+    }catch{}
+    const code=(window.prompt('请输入课堂访问码：')||'').trim();
+    if(code){
+      try{localStorage.setItem(accessCodeKey,code);}catch{}
+    }
+    return code;
   }
 
   async function request(payload,code){
@@ -6072,13 +6133,18 @@ initStudyDatabase().then(startLab,startLab);</script>
         headers:{'Content-Type':'application/json',...(code?{'x-access-code':code}:{})},
         body:JSON.stringify(payload)
       });
-      const result=await response.json();
+      if(response.status===401){
+        try{
+          if(localStorage.getItem(accessCodeKey)===code)localStorage.removeItem(accessCodeKey);
+        }catch{}
+      }
+      const result=await response.json().catch(()=>({}));
       if(!response.ok){
-        const error=new Error(result.error||'联网助教暂时不可用。');
+        const error=new Error(result?.error||(response.status===401?'课堂访问码错误。':'联网助教暂时不可用。'));
         error.status=response.status;
         throw error;
       }
-      if(typeof result.content!=='string'||!result.content.trim())throw new Error('模型暂无回复。');
+      if(typeof result?.content!=='string'||!result.content.trim())throw new Error('模型暂无回复。');
       return result.content;
     }finally{clearTimeout(timer);}
   }
@@ -6119,7 +6185,7 @@ initStudyDatabase().then(startLab,startLab);</script>
       return;
     }
     if(!config.codeRequired){panel.textContent='联网上游已配置。请勿在提问中输入姓名、学号等个人信息。';return;}
-    panel.textContent='每次提交联网问题时会提示输入课堂访问码。提问时请勿输入姓名、学号等个人信息。';
+    panel.textContent='首次联网提问时会提示输入课堂访问码，之后在此浏览器记住。访问码错误时，下次提问可重新输入。提问时请勿输入姓名、学号等个人信息。';
   }
 
   document.addEventListener('click',async event=>{
